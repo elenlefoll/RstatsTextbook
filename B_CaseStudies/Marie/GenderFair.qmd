@@ -1,0 +1,1343 @@
+---
+title: "The efficiency of diffe`R`ent language gender-fair strategies in French"
+subtitle: "A robustness reproduction"
+author: "Marie Lindenthal"
+format:
+  html:
+    embed-resources: true
+    number-sections: true
+    toc: true
+    toc-expand: true
+    code-annotations: hover
+tbl-cap-location: bottom
+link-external-newwindow: true
+date: 11/26/2026
+date-format: "D MMMM YYYY"
+csl: unified-style-sheet-for-linguistics.csl
+bibliography:  
+  - references.bib
+  - grateful-refs.bib
+---
+
+::: {.callout-note collapse="true"}
+## About the author of this chapter
+
+**Marie Lindenthal** is a second-year master’s student in French and History in the teacher education programme at the University of Cologne. She completed her binational German-French bachelor’s degree at the University of Tübingen and the Aix-Marseille University. While Marie has a background in the humanities, she found the introduction to data analysis to be an interesting addition to her existing skills and hopes to combine these newly acquired skills with her interest in empirical educational sciences in the future.
+
+Marie submitted an earlier version of this chapter as a term paper for Elen Le Foll’s seminar “Introduction to Data Analysis in R for linguists and language education scholars” (University of Cologne, summer 2026).
+:::
+
+## Overview {.unnumbered}
+
+This chapter is a robustness reproduction of the results published in:
+
+> Spinelli, Elsa, Jean-Pierre Chevrot & Léo Varnet. 2023. Neutral is not fair enough: Testing the efficiency of different language gender-fair strategies. *Frontiers in Psychology* 14. 1256779. <https://doi.org/10.3389/fpsyg.2023.1256779>
+
+After @ankel-peters2025 [p.2], a robustness reproduction uses the same data, but different analyses, as opposed to a computational reproduction, which uses the same data and the same analyses.
+
+Based on the original data published by @spinelli2023, in this chapter we will go through each step of the reproduction and explore how `R` can be used in linguistic research. By the end of this chapter, we will be able to:
+
+- Download and import the original data
+- Prepare the data for the analysis
+- Reproduce the plot from the pre-test and the plots from [Figure 1](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1256779/full#F1) from @spinelli2023
+- Fit a mixed-effects linear regression model to predict reaction times
+- Fit a mixed-effects binomial logistics regression model to predict accuracy rates
+- Interpret and compare the results with those published in @spinelli2023
+- Visualize the results
+
+## Introducing the study
+
+In this chapter, we will check the robustness of the results of an experimental linguistic study by @spinelli2023 by conducting a different analysis of the original data. The study investigates the effects of gender-fair language in French.
+
+### Theoretical background
+
+Just as it is in many other languages with a grammatical gender, the generic masculine is a common linguistic convention in French [@gygax2019]. It refers to the use of the masculine form to refer to a person regardless of their gender or to unspecified or mixed-gender groups. Thus, the masculine form has a specific and a generic sense that can cause ambiguity, challenging language processing. This is because the cognitive system needs to resolve the ambiguity and therefore relies on different mechanisms, including world knowledge, context and pragmatic cues, that typically activate masculine-specific representations [@spinelli2023, p. 1-2].
+
+The authors identified several studies, which show that the use of masculine-generic forms result in a masculine bias in language processing [@gygax2008; @chatard2005; @tibblin2023; @vainapel2015; @wilson1988].
+
+In order to weaken the masculine bias induced by masculine-generic forms, gender-fair forms are being used more frequently. In French two principal strategies exist to create gender-fair forms:
+
+::: {.callout-note icon="false"}
+## Gender-fair forms in French [@tibblin2023]
+
+- **neutralization**: the use of gender-unmarked words, that have the same form for masculine and feminine referents and are only differentiated by the precedent article, e.g. *le journaliste* - *la journaliste* \[the~*MASC*~ journalist~*Unmarked*~ - the~*FEM*~ journalist~*Unmarked*~\]
+- **re-feminization**: explicitly mentioning the masculine and feminine forms, e.g. *un ou une journaliste* \[a~*MASC*~ or a~*FEM*~ journalist\]. This form can be shortened into the contracted-double form using the mid-dot (*le point médian*), e.g. *un·e journaliste*.
+:::
+
+In some cases using gender-unmarked words can obscure gender information completely, this happens in the event of an elided article, where *le* or *la* is replaced by *l'*, if the following word begins with a vowel, e.g. *l'artiste* \[the~*UNMARKED*~ artist~*UNMARKED*~\]. This is going to be relevant later on for the study.
+
+It is important to note that "gender-unmarked forms are relatively common in standard French \[...\], whereas contracted-double forms are still socially marked" [@spinelli2023, p. 2]. Officially the use of the contracted-double form is recommended by the *Haut Conseil à l'Égalité entre les femmes et les hommes* [@hautconseilàlégaliteentrelesfemmesetleshommes2022], nevertheless it is widely debated in French society, because it is "still considered \[...\] a radical linguistic innovation" [@spinelli2023, p. 2].
+
+The authors cite different studies, which have found that the gender-unmarked forms as well as the contracted-double forms reduce masculine bias in comparison to the masculine-generic forms in French and German [@brauer2008; @stahlberg2001; @braun2005; @xiao2023; @kim2023; @richy2021]. But there is still uncertainty around the question whether the neutralization or the re-feminization strategy is more favorable in stimulating gender-balanced representation.
+
+:::: {.callout-note icon="false" collapse="true"}
+## Which gender-fair strategy is more productive?
+
+Studies researching which gender-fair strategy is more effective in reducing the masculine bias (as cited by @spinelli2023 [p. 2-3]):
+
+::: list-table
+- 
+
+  - No differences between neutralization and re-feminization:
+  - Better results for the re-feminization strategy:
+
+- 
+
+  - 
+
+    - @tibblin2023
+    - @stahlberg2001
+    - @richy2021
+    - @kim2023
+
+  - 
+
+    - @braun2005
+    - @brauer2008
+    - @lindqvist2019
+    - @irmen2004
+    - @irmen2007
+:::
+::::
+
+Hence, @spinelli2023 investigated two research questions:
+
+1.  How effective are gender-unmarked forms in balancing the masculine bias in language?
+2.  Are contracted double forms more effective in balancing the masculine bias in language than gender-unmarked forms?
+
+The authors' hypotheses were that gender-unmarked forms are not fully effective in reducing the masculine bias and that in comparison contracted-double forms are more effective.
+
+### Methods {#sec-methods}
+
+In order to investigate these hypotheses the authors conducted two separate experiments with a similar structure. The basic principle was that after a context sentence referring to a person with a gender-fair form participants had to choose whether or not the continuation sentence beginning with "*il*" \[he\] or "*elle*" \[she\] was an appropriate continuation. In the first experiment the gender-fair form in the context sentence was exclusively the gender-unmarked form and in the second experiment one group was confronted with the gender-unmarked form in the context sentence and the other group with the contracted-double form.
+
+::: {#nte-example .callout-note icon="false"}
+## Example of an item:
+
+| condition | context sentence | continuation sentence |
+|------------------|----------------------------|--------------------------|
+| **gender-unmarked**<br>(exp. 1 & 2) | *L’élève commençait à réviser.*<br>\[The~*unmarked*~ student~*unmarked*~ began to study.\] | **List 1:** *Elle passait l’examen dans 15 jours.*<br>\[She was taking the exam in 15 days.\] |
+|  |  | **List 2:** *Il passait l’examen dans 15 jours.*<br>\[He was taking the exam in 15 days.\] |
+| **contracted-double**<br>(exp. 2) | *Un·e élève commençait à réviser.*<br>\[A~*MASC*~ or a~*FEM*~ student~*unmarked*~ began to study.\] | **List 1:** *Elle passait l’examen dans 15 jours.*<br>\[She was taking the exam in 15 days.\] |
+|  |  | **List 2:** *Il passait l’examen dans 15 jours.*<br>\[He was taking the exam in 15 days.\] |
+:::
+
+The authors documented the correctness and the reaction time for every participant and item. The stimuli used in the context sentence were pre-tested in a pilot study, to eliminate inherent stereotypes as much as possible.
+
+## Downloading and importing the original data {#sec-import}
+
+Now that we know what the study is about, we want to start reproducing it. Therefore, we need the original data, which the authors fortunately have made available on GitHub (<https://github.com/LeoVarnet/GenderFair/>), alongside their code. In this repository we can find the file `Analysis.R` containing the `R` script, which @spinelli2023 wrote for the data preparation and from which we will also use some lines of code. They also did an ANOVA test on the data, but they did not comment on it. We also find different `.stan` files. `Stan` is a programming language for Bayesian statistics (see @sec-modeling), which can be run in `R`. We can ignore them, since we won't be reproducing the Bayesian statistics from the study. In the following we will use the files `results_exp0.xlsx`, `results_exp1.xlsx` and `results_exp2.xlsx` which contain the raw data from the study. To keep our working environment clean, it is useful to store the files in an extra folder called *data* within your current directory.
+
+Before importing the files, we need to load the packages {here} and {readxl}. The first makes it possible to create a file path relative to the superior directory and the latter makes it possible to import `.xls` and `.xlsx` files.
+
+```{r}
+#| label: import-setup
+#| message: false
+
+#install.packages("here")
+#install.packages("readxl")
+library(here)
+library(readxl)
+```
+
+Now we can start importing the files. Unlike @spinelli2023, we will be using the {here} package, because we don't want to type the absolute path of the file, which is very error-prone, but only the relative path within our current directory.
+
+We start with the data from the pre-test. If we take a look at the file `results_exp0.xlsx`, we see that it is a spreadsheet with three different sheets. The first sheet contains the 22 words the authors selected during the pre-test within a carrier sentence. The second sheet contains all the words that were tested in the pre-test and their average masculine ratings. All the tested words were gender-unmarked nouns beginning with a vowel and participants had to judge whether each word was more likely to be represented by a woman or a man by ticking a line between 100% men and 100% woman. The third sheet contains the 14 words tested in the pre-test that were also tested in another study, and their masculine ratings from both these studies (more on that in @sec-pre-test).
+
+```{r}
+#| label: pilot-study
+#| message: false
+
+L0 <- read_excel(here("data/results_exp0.xlsx"),       # <1>
+                   sheet = 3,                          # <2>
+                   col_names = TRUE)                   # <3>
+
+```
+
+1.  Store everything that follows as an object called `L0`. Import the excel file from the folder "data", the file is called "results_exp0.xlsx".
+2.  Only import sheet 3 from the file.
+3.  Keep the names of the columns from the file.
+
+We continue with the data from the two experiments.
+
+```{r}
+#| label: experiments
+#| message: false
+
+# Experiment 1
+
+L1 <- read_excel(here("data/results_exp1.xlsx"), 
+                 sheet = 1, 
+                 na = "---", 
+                 col_names = TRUE)
+
+L2 <- read_excel(here("data/results_exp1.xlsx"), 
+                 sheet = 2, 
+                 na = "---", 
+                 col_names = TRUE)
+
+# Experiment 2
+
+SL1 <- read_excel(here("data/results_exp2.xlsx"), 
+                  sheet = 1, 
+                  na = "---", 
+                  col_names = TRUE,
+                  skip = 2)
+
+SL2 <- read_excel(here("data/results_exp2.xlsx"), 
+                  sheet = 2, 
+                  na = "---", 
+                  col_names = TRUE,
+                  skip = 2)
+
+IL1 <- read_excel(here("data/results_exp2.xlsx"), 
+                  sheet = 3, 
+                  na = "---", 
+                  col_names = TRUE,
+                  skip = 2)
+
+IL2 <- read_excel(here("data/results_exp2.xlsx"), 
+                  sheet = 4, 
+                  na = "---", 
+                  col_names = TRUE,
+                  skip = 2)
+```
+
+As you may have noticed, there are two small differences in the code. With the argument `na = "---"` we specified that the character string `"---"` should be treated as a missing value. With `skip = 2` we tell `R` to skip the first two rows when reading the file, because in the spreadsheets of Experiment 2 the authors left the first two rows blank, so the data does not start until the third row.
+
+## Preparing the data for the analysis
+
+Maybe you have recognized that we have two data frames for Experiment 1 and four data frames for Experiment 2. This is due to the specific procedures of the two experiments. In Experiment 1, where the authors measured reaction time and accuracy only for the gender-unmarked condition, they tested 22 items, half of them with continuation sentences beginning with *il* and the other half beginning with *elle* which they entered in `L1`. They then counterbalanced the items and entered them in `L2`. They followed the same procedure for Experiment 2, but in addition they also tested for the contracted-double condition in the same way, which is why we have four data frames for Experiment 2 (see @nte-example). We will combine the data frames for each experiment, but first we have to clean them up a little bit. We will conduct the same transformations as the authors, but with a slightly different code. While @spinelli2023 used base `R` functions in their script, but we are going to use {tidyverse} functions instead (see @sec-tidyverse).
+
+Let's start with Experiment 1. When using the `View()` function you can see that the third and fourth column in `L1` and `L2` contain the test sentences. We won't be needing those for our analysis and they take up a lot of space, therefore we will delete them.
+
+```{r}
+#| label: delete-columns
+#| message: false
+
+#install.packages("tidyverse")
+library(tidyverse)
+
+L1 <- L1 |> 
+  select(-c(`Phrase 1`, `Phrase 2`))
+
+L2 <- L2 |> 
+  select(-c(`Phrase 1`, `Phrase 2`))
+```
+
+Next, we assign names to the first and second column. Note that `gender` refers to the grammatical gender of the pronoun used in the continuation phrase of the item (see @nte-example).
+
+```{r}
+#| label: insert-name
+
+L1 <- L1 |>
+  rename(item = 1,
+         gender = 2)
+
+L2 <- L2 |>
+  rename(item = 1, 
+         gender = 2)
+```
+
+From reading the `R` script of @spinelli2023 I inferred, that the authors indicated missing values with either "e" or "cut", therefore we have to replace them with `"NA"`, which tells `R` this is a missing value and not an error.[^genderfair-1]
+
+[^genderfair-1]: I later learned that I could have skipped this part, because the `as.numeric` function, which I am using later, would have done the same automatically. But I decided to leave it in the code on purpose, to remind the readers of this necessary part of the data preparation.
+
+In this case, we are using the original code from @spinelli2023 with base `R` functions. The code uses logical indexing (`==`) to identify all cells in L1 and L2 that contain either "e" or "cut". The assignment operator replaces these values with missing values (`NA`).
+
+```{r}
+#| label: define-NA
+
+L1[L1 == "e"] <- NA
+L1[L1 == "cut"] <- NA
+
+L2[L2 == "e"] <- NA
+L2[L2 == "cut"] <- NA
+```
+
+If we now use the `str()` function on `L1` and `L2`, we can see that the first column (`item`) contains numeric variables and the second column (`gender`) contains character strings. All the other columns (participants) contain their data (reaction times) in character strings.
+
+```{r}
+#| label: show-structure1
+#| code-fold: true
+
+str(L1[, 1:5])
+```
+
+For our analysis we have to change these into numeric variables. For this purpose we use the `mutate()` function, which allows us to edit columns. With the `across()` function we can access multiple columns at the same time and the `as.numeric` function transforms every value within these columns into numeric variables. With `-(1:2)` we exclude the first and second column, which contain `item` and `gender`.
+
+```{r}
+#| label: numeric-variables
+
+L1 <- L1 |>
+  mutate(across(-(1:2), as.numeric))
+
+L2 <- L2 |>
+  mutate(across(-(1:2), as.numeric))
+```
+
+Let's check if it worked correctly.
+
+```{r}
+#| label: show-structure2
+#| code-fold: true
+
+str(L1[, 1:5])
+```
+
+The next step is probably one of the most important. At the moment our data is in a wide format. That means every participant has their own column with their reaction times for every item underneath.
+
+```{r}
+#| label: tbl-L1-wide-format
+#| code-fold: true
+#| tbl-cap: "L1 - wide format"
+
+knitr::kable(L1[1:4, 1:8], align = "l")
+```
+
+However, the computing we will do later requires the data to be in a long format, where the variable `reaction time` has its own column and every participant has a row for every item they were tested on (i.e. every participant should have 22 rows). To change the table format we use the `pivot_longer()` function.
+
+```{r}
+#| label: change-format
+
+L1 <- L1 |>
+  pivot_longer(cols = -c(item, gender),    # <1>
+               names_to = "subject",       # <2>
+               values_to = "RT")           # <3>          
+
+L2 <- L2 |>
+  pivot_longer(cols = -c(item, gender), 
+               names_to = "subject", 
+               values_to = "RT")
+```
+
+1.  All columns except `item` and `gender` are converted from wide to long format.
+2.  `subject` is the name of the new column containing the former column names (participant numbers).
+3.  `RT` is the name of the new column containing the values (reaction times).
+
+In the long format, our data now looks like this:
+
+```{r}
+#| label: tbl-L1-long-format
+#| code-fold: true
+#| tbl-cap: "L1 - long format"
+
+knitr::kable(L1[1:4,], align = "l")
+```
+
+Now that we have changed the format for `L1` and `L2` from Experiment 1, we are nearly ready to combine the tables. However, we still want to be able to distinguish between the two after they are combined. Therefore we add a column named `list` and assign to every row in this column the value `"L1"`, or respectively `"L2"`.
+
+```{r}
+#| label: add-identifiers1
+
+L1 <- L1 |>
+  mutate(list = "L1")
+
+L2 <- L2 |>
+  mutate(list = "L2")
+```
+
+The authors also distinguished the two data frames from each other in another way. They inserted the character string `"L1"` (respectively `"L2"`) into the `subject` column. Thus, if a participant from `L1` had the same number as a participant from `L2`, they would be distinguishable.
+
+```{r}
+#| label: add-identifiers2
+
+L1 <- L1 |>
+  mutate(subject = fct_relabel(subject, ~ paste("L1", .x)))
+
+L2 <- L2 |>
+  mutate(subject = fct_relabel(subject, ~ paste("L2", .x)))
+```
+
+At first, we access the `subject` column with `mutate(subject)`. Then we use `fct_relabel`, which allows us to modify a factor variable such as `subject` and with `paste()` we add the prefix `L1`(respectively `"L2"`) to each level.
+
+Let's check:
+
+```{r}
+#| label: tbl-list1
+#| code-fold: true
+#| tbl-cap: "L1"
+
+knitr::kable(L1[1:4,], align = "l")
+```
+
+Now we can finally combine `L1` and `L2`. For this, we use the `bind_rows()` function, which binds the rows together underneath each other. We will store this new data frame as `data_exp1`.
+
+```{r}
+#| label: combine-lists
+
+data_exp1 <- bind_rows(L1, L2)
+```
+
+In order to distinguish the data of Experiment 1 from the data of Experiment 2, we add a column called `condition` with the value `Gender-unmarked`. As you may recall from @sec-methods, in Experiment 1 only the gender-unmarked condition was tested.
+
+```{r}
+#| label: add-condition
+
+data_exp1 <- data_exp1 |>
+  mutate(condition = "Gender-unmarked")
+```
+
+When we use the `str()` function on our combined data, we see that the variables `gender`, `list` and `condition` are character strings. But for our analysis we need them to be categorical variables (or factor variables), otherwise we can't do calculations with them. For this purpose, we use the `as.factor` function.
+
+```{r}
+#| label: categorical-variables
+
+data_exp1 <- data_exp1 |>
+  mutate(across(c(gender, list, condition), as.factor))
+```
+
+Since we aren't only interested in the reaction time of the participants, but also in the number of correct answers they gave, we also need access to this data. In the following we will call this variable "accuracy". The information about the accuracy is a little bit hidden inside the data. The missing data points (`NA`) within the reaction time variable represent the incorrect answers. This is because, during the experiment, only the reaction time for correct answers was traced, leaving incorrect answers without a value for reaction time. This is not a problem for us, because we are not interested in the reaction time of the incorrect answers anyway. In fact, it is rather convenient, as we can use the missing values for calculating our accuracy variable.
+
+```{r}
+#| label: add-accuracy
+
+data_exp1 <- data_exp1 |>
+  mutate(iscorrect = !is.na(RT))
+```
+
+With `mutate()` we create a new column called `iscorrect` (our accuracy variable). After the equation marks we specify the content of this new column. The function `is.na()` tells us if an element contains a missing value and its output is either `TRUE` or `FALSE`. The exclamation mark `!` means "not", and we are using it because we want to know the occurrence of correct answers and not of incorrect answers. We are basically saying: "Tell me where there is *not* a missing value in the `RT` column and put the outcome in a new column called `iscorrect`."
+
+Our data frame now looks like this:
+
+```{r}
+#| label: tbl-exp1
+#| code-fold: true
+#| tbl-cap: "Experiment 1"
+
+knitr::kable(data_exp1[17:20,])
+```
+
+There is one last column that we should add: the standardized reaction time, also called z-scored reaction time (`RT_z`). Reaction time is very distinct across participants, some respond quicker in general, and others slower. This also makes the coefficients we are about to calculate easier to compare.
+
+```{r}
+#| label: add-RT_z
+
+data_exp1 <- data_exp1 |>
+  mutate(RT_z = (RT - mean(RT, na.rm = TRUE)) / 
+           sd(RT, na.rm = TRUE))
+```
+
+The z-scored version of the reaction time variable is calculated by subtracting the mean and dividing by the standard deviation. (`na.rm = TRUE` means remove missing values). The z-scored reaction time is expressed in values between -1 and 1.
+
+Now we have to do the same with the data from Experiment 2. We prepare the data the same way as the data from Experiment 1. The only difference is, that `IL1` and `IL2` get `Double` as their condition instead of `Gender-unmarked`, because they are the data frames from the part of the second experiment where the authors tested the contracted-double forms. You can click on the arrow below to unfold the whole code.
+
+```{r}
+#| label: experiment2
+#| code-fold: true
+#| code-summary: "Code: Data preparation - Experiment 2"
+
+# Experiment 2
+
+# sheet 1
+
+SL1 <- SL1 |> 
+  select(-c(1:3, 6:7))
+
+SL1 <- SL1 |>
+  rename(item = 1,
+         gender = 2)
+
+SL1[SL1 == "e"] <- NA
+SL1[SL1 == "cut"] <- NA
+
+SL1 <- SL1 |>
+  mutate(across(-(1:2), as.numeric))
+
+SL1 <- SL1 |>
+  pivot_longer(cols = -c(item, gender), 
+               names_to = "subject", 
+               values_to = "RT")
+
+SL1 <- SL1 |>
+  mutate(condition = "Gender-unmarked",
+         list = "SL1")
+
+SL1 <- SL1 |>
+  mutate(subject = fct_relabel(subject, ~ paste("SL1", .x)))
+
+
+# sheet 2
+
+SL2 <- SL2 |> 
+  select(-c(1:3, 6:7))
+
+SL2 <- SL2 |>
+  rename(item = 1,
+         gender = 2)
+
+SL2[SL2 == "e"] <- NA
+SL2[SL2 == "cut"] <- NA
+
+SL2 <- SL2 |>
+  mutate(across(-(1:2), as.numeric))
+
+SL2 <- SL2 |>
+  pivot_longer(cols = -c(item, gender),
+               names_to = "subject",
+               values_to = "RT")
+
+SL2 <- SL2 |>
+  mutate(condition = "Gender-unmarked",
+         list = "SL2")
+
+SL2 <- SL2 |>
+  mutate(subject = fct_relabel(subject, ~ paste("SL2", .x)))
+
+
+# sheet 3
+
+IL1 <- IL1 |> 
+  select(-c(1:3, 6:7))
+
+IL1 <- IL1 |>
+  rename(item = 1,
+         gender = 2)
+
+IL1[IL1 == "e"] <- NA
+IL1[IL1 == "cut"] <- NA
+
+IL1 <- IL1 |>
+  mutate(across(-(1:2), as.numeric))
+
+IL1 <- IL1 |>
+  pivot_longer(cols = -c(item, gender),
+               names_to = "subject",
+               values_to = "RT")
+
+IL1 <- IL1 |>
+  mutate(condition = "Double",
+         list = "IL1")
+
+IL1 <- IL1 |>
+  mutate(subject = fct_relabel(subject, ~ paste("IL1", .x)))
+
+
+# sheet 4
+
+IL2 <- IL2 |> 
+  select(-c(1:3, 6:7))
+
+IL2 <- IL2 |>
+  rename(item = 1,
+         gender = 2)
+
+IL2[IL2 == "e"] <- NA
+IL2[IL2 == "cut"] <- NA
+
+IL2 <- IL2 |>
+  mutate(across(-(1:2), as.numeric))
+
+IL2 <- IL2 |>
+  pivot_longer(cols = -c(item, gender),
+               names_to = "subject",
+               values_to = "RT")
+
+IL2 <- IL2 |>
+  mutate(condition = "Double",
+         list = "IL2")
+
+IL2 <- IL2 |>
+  mutate(subject = fct_relabel(subject, ~ paste("IL2", .x)))
+
+
+# combining all four data frames
+
+data_exp2 <- bind_rows(SL1, SL2, IL1, IL2)
+
+data_exp2 <- data_exp2 |>
+  mutate(across(c(gender, list, condition), as.factor))
+
+data_exp2 <- data_exp2 |>
+  mutate(iscorrect = !is.na(RT))
+
+
+# standardazing RT
+
+data_exp2 <- data_exp2 |>
+  mutate(RT_z = (RT - mean(RT, na.rm = TRUE)) / 
+           sd(RT, na.rm = TRUE))
+```
+
+Our data is now prepared for the analysis.
+
+## Descriptive statistics and their visualization
+
+The descriptive statistics from the study are mainly visualized through plots. This is why we will explore the computation of the descriptive statistics and the plots simultaneously in this chapter.
+
+### The pre-test {#sec-pre-test}
+
+Before going to the more complex visualizations from the study itself, we want to start with a simpler one from the pre-test. The figure we are about to reproduce is Figure S1 from the [supplementary material](https://www.frontiersin.org/articles/10.3389/fpsyg.2023.1256779/full#supplementary-material) (scroll to the bottom, where you will find the file `Data Sheet 1.pdf`).
+
+In the pre-test @spinelli2023 tested 46 gender-unmarked words beginning with a vowel. On a scale from 100% feminine to 100% masculine (and counter-balanced the other way round) participants had to rate whether each noun was more likely to be represented by a man or a woman. Then the authors could calculate masculinity scores for each word. Since 14 words from the pre-test had also been tested in a study by @misersky2014, the authors could compare the masculinity scores of these words from both studies. These are the values we imported first in @sec-import, you may recall that we stored them as `L0`.
+
+Before plotting we want to make sure, that the variables are numeric. We will also change the names of the columns, so we can refer to them more easily later on.
+
+```{r}
+#| label: pre-test-preparation
+
+L0[,-(1)] <- sapply(L0[,-(1)],as.numeric) 
+
+names(L0)[c(1:3)] <- c("item", "pre-test", "Misersky2014")
+```
+
+For our data visualization we use the {ggplot2} package, which we need to load from the library (if installed beforehand).
+
+```{r}
+#| label: visualization-setup
+
+#install.packages("ggplot2")
+library(ggplot2)
+```
+
+Because the authors suspected a correlation between their results and the results from @misersky2014, they simply plotted their own results on the x-axis and the results from @misersky2014 on the y-axis and added a reference line that would show a perfect correlation.
+
+```{r}
+#| label: fig-plot
+#| fig-cap: " Relationship between the scores measured from @spinelli2023 and the ones from @misersky2014"
+
+L0 |>                                                                   # <1>
+  ggplot(mapping = aes(x = `pre-test`,                                  # <2>
+                       y = Misersky2014)) +
+  geom_point(colour = "blue",                                           # <3>
+             shape = 1,                                                 # <4>
+             stroke = 0.75,                                             # <5>
+             size = 3) +                                                # <6>
+  labs(x = "Scores from pilot study",                                   # <7>
+       y = "Scores from Misersky et al. (2014)") +
+  coord_cartesian(ylim = c(0, 100), xlim = c(0, 100), expand = FALSE) + # <8>
+  geom_abline(intercept = 0,                                            # <9>
+              slope = 1,                                                # <10>
+              linetype = "dashed") +                                    # <11>
+  theme_bw()                                                            # <12>
+```
+
+1.  Take `L0`, and then,
+2.  create a plot and display the variable `pre-test`on the x-axis and the variable `Misersky2014` on the y-axis.
+3.  Plot the data as points, their color is blue,
+4.  their shape is a circle (1),
+5.  their line-width (stroke) is 0.75,
+6.  and their size is 3.
+7.  Label the axes.
+8.  Determine the limits of the axes.
+9.  Create a reference line, that starts from the origin (0),
+10. with a slope of 1 (perfect correlation),
+11. with a dashed line.
+12. Add the black and white theme.
+
+This plot shows us that there is a strong correlation between the results from @spinelli2023 and @misersky2014. For this reason we do not necessarily need to calculate the correlation. But since @spinelli2023 reported *r* = 0.9087, *p* \< 0.001 in their [supplementary material](https://www.frontiersin.org/articles/10.3389/fpsyg.2023.1256779/full#supplementary-material), we are also going to calculate the correlation by using the `cor.test()` function.
+
+```{r}
+#| label: correlation
+
+cor.test(formula = ~ `pre-test` + Misersky2014, 
+         data = L0)
+```
+
+```{r}
+#| label: storing-correlation
+#| include: false
+
+cor_pre <- cor.test(formula = ~ `pre-test` + Misersky2014, 
+         data = L0)
+```
+
+Just like @spinelli2023 we can report a strong correlation: *r* = `{r} round(cor_pre$estimate, 4)`, *p* `{r} ifelse(cor_pre$p.value < .001, "< 0.001", paste0("= ", format(cor_test$p.value, nsmall = 3)))`. Thus, the authors could replicate the gender stereotypicality ratings for these 14 nouns with a different sample, which reinforces the evidence for these gender stereotypicality ratings.
+
+In the final study, they only included words that had a masculine rating close to 50% and a small standard deviation (see table S1 from the [supplementary material](https://www.frontiersin.org/articles/10.3389/fpsyg.2023.1256779/full#supplementary-material)). Furthermore they had to exclude *harmoniciste* \[harmonica player\], because over 10% of the participants didn't respond to this item, probably because they did not know the meaning of the word. In the end, the authors were left with 22 words for the study.
+
+### The plots from Figure 1
+
+In this chapter we will reproduce the four plots from [Figure 1](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1256779/full#F1), as they summarize the descriptive statistics from the study.
+
+The plots show the following for both experiments:
+
+- average reaction times per participant (A)
+
+- percentage of correct responses per participant (B)
+
+- the median (as well as the first and third quartile) of the reaction time and the accuracy.
+
+All of these measurements are separately displayed for feminine and masculine items (more precisely: items with feminine (resp. masculine) pronouns in the continuation sentence). In Experiment 2, the measurements are also separated by condition.
+
+#### Preparation {#sec-plots-preparation}
+
+For this purpose we have to calculate the mean reaction time (`mean_RT`) and the percentage of correct responses (`mean_PC`) for each participant in each grammatical gender and in each condition. In addition, we need the {dplyr} package to use the `group_by()` and the `summarise()` functions.
+
+```{r}
+#| label: plots-preparation
+#| message: false
+
+#install.packages("dplyr")
+library(dplyr)
+
+agg_data_exp1 <- data_exp1 |>                               # <1>
+  group_by(subject,gender,condition) |>                     # <2>
+  summarise(mean_RT = mean(RT, na.rm = TRUE),               # <3>
+            mean_PC = mean(iscorrect, na.rm = TRUE),        # <4>
+            .groups = 'drop')                               # <5>
+
+agg_data_exp2 <- data_exp2 |>  
+  group_by(subject,gender,condition) |>  
+  summarise(mean_RT = mean(RT, na.rm = TRUE),
+            mean_PC = mean(iscorrect, na.rm = TRUE),
+            .groups = 'drop')
+```
+
+1.  Store everything that follows as an object called `agg_data_exp1`. Take the object `data_exp1` and then,
+2.  create groups by subject, gender and condition and then,
+3.  reduce each group to a row with an additional column called `mean_RT`, which contains the mean for reaction time for each group,
+4.  and another additional column called `mean_PC`, which contains the mean of correct responses for each group.
+5.  Remove the grouping structure.
+
+With the argument `na.rm = TRUE`, we tell `R` to remove the missing values from the calculation. This is important because including missing values would distort the calculation of the mean.
+
+This is what groups by `subject`, `gender` and `condition` look like for the data from Experiment 1:
+
+```{r}
+data_exp1 |> 
+  group_by(subject,gender,condition)
+```
+
+From the output we learn that 94 groups were created, which makes sense, since we had 47 participants, two grammatical genders and only one condition (gender-unmarked) in Experiment 1.
+
+```{r}
+47*2*1
+```
+
+A group thus consists only of data points from one participant, one grammatical gender and one condition.
+
+The code for Experiment 2 is the same, though I would like to point out a possible hurdle. In Experiment 2 not only one condition, but two conditions were tested, and we learn from the following output that 140 groups exist in this data set.
+
+```{r}
+data_exp2 |> 
+  group_by(subject,gender,condition)
+```
+
+But beware, that doesn't mean there were 35 participants in Experiment 2 (which you could have guessed if you modified the calculation from above - `35*2*2 = 140`). This is because not all participants from Experiment 2 were tested on both conditions. The actual 70 participants were separated, 34 were tested on the gender-unmarked condition (`SL1` and `SL2`) and 36 were testes on the contracted-double condition (`IL1` and `IL2`) . To retrace the number of groups in Experiment 2, we have to perform the following calculation:
+
+```{r}
+(34*2*1) + (36*2*1)
+```
+
+This shows that it is very important to thoroughly investigate your raw data, before you start analyzing it.
+
+Finally, we will compute the mean reaction time and accuracy rate per condition and gender for each experiment, as well as the standard deviation for reaction time respectively the range of the accuracy rate.
+
+The code is similar to the one above, but we only group by gender and condition. In Experiment 1 we will get 2 groups (`F + gender-unmarked` and `M + gender-unmarked`) and in Experiment 2 we will get 4 groups (`F + gender-unmarked`, `M + gender-unmarked`, `F + double` and `M + double`). We also add the function for standard deviation (`sd()`), and the functions for minimum (`min()`) and maximum (`max()`) in order to calculate the range.
+
+```{r}
+#| label: calculating-averages
+
+av_exp1 <- agg_data_exp1 |>  
+  group_by(gender,condition) |>  
+  summarise(m_RT = round(mean(mean_RT, na.rm = TRUE), 0),
+            sd_RT = round(sd(mean_RT, na.rm = TRUE), 0),
+            m_PC = round(mean(mean_PC, na.rm = TRUE), 2),
+            min_PC = round(min(mean_PC, na.rm = TRUE), 2),
+            max_PC = round(max(mean_PC, na.rm = TRUE), 2),
+            .groups = 'drop')
+
+av_exp2 <- agg_data_exp2 |>  
+  group_by(gender,condition) |>  
+  summarise(m_RT = round(mean(mean_RT, na.rm = TRUE), 0),
+            sd_RT = round(sd(mean_RT, na.rm = TRUE), 0),
+            m_PC = round(mean(mean_PC, na.rm = TRUE), 3),
+            min_PC = round(min(mean_PC, na.rm = TRUE), 3),
+            max_PC = round(max(mean_PC, na.rm = TRUE), 3),
+            .groups = 'drop')
+```
+
+```{r}
+#| label: tbl-averages-exp1
+#| code-fold: true
+#| tbl-cap: "Averages from Experiment 1"
+
+knitr::kable(av_exp1)
+```
+
+These averages align with the results @spinelli2023 published in their chapter [2.2. Results](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1256779/full#s2):
+
+> *"The average reaction times in the gender-neutral form condition was 1,594 ms ± 400 ms SD for continuation sentences beginning with a feminine pronoun and 1,468 ms ± 333 ms SD for continuation sentences beginning with a masculine pronoun \[...\] Participants achieved scores ranging from 55 to 100% for feminine continuation sentences (mean = 84%), and from 64 to 100% for masculine continuation sentences (mean = 91%)."* [@spinelli2023, p. 6]
+
+For Experiment 2 the averages that we have calculated also align with the ones from chapter [3.3. Results](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1256779/full#s3) in @spinelli2023:
+
+> *"In the gender-unmarked condition, continuation sentences beginning with a feminine pronoun yielded a mean reaction time of 1,575 ms ± 505 SD and an average accuracy score of 84.2%. Conversely, continuation sentences beginning with a masculine pronoun had a mean reaction time of 1,394 ms ± 370 SD and an average score of 92.2% \[...\] In contrast, for the contracted double form condition, the measured reaction times were similar between feminine (mean = 1,467 ms ± 366 SD) and masculine continuation sentences (mean = 1,446 ms ± 395 SD) \[...\] the \[percent correct\] scores were quite high overall (86.4% for feminine pronoun, 90.2% for masculine pronoun)."* [@spinelli2023, p. 7]
+
+```{r}
+#| label: tbl-averages-exp2
+#| code-fold: true
+#| tbl-cap: "Averages from Experiment 2"
+
+knitr::kable(av_exp2)
+```
+
+#### Visualization
+
+Now that we have prepared the data, we can start with creating the plots. We will walk through the code of the first plot step-by-step. As in @sec-pre-test we are using the {ggplot2} package.
+
+```{r}
+#| label: fig-plot1A_1
+#| fig-cap: "Average reaction times for each participant in Experiment 1 without jitter"
+
+agg_data_exp1 |>                                                # <1>
+  ggplot(mapping = aes(x = gender, y = mean_RT)) +              # <2>
+  geom_line(aes(group = subject),                               # <4>
+            alpha = 0.25) +                                     
+  geom_point(aes(colour = gender),                              # <3>
+             size = 1,
+             alpha = 0.4,
+             show.legend = FALSE) +
+  scale_colour_manual(values = c("F" = "darkviolet",            # <5>
+                                 "M" = "orange")) +
+  geom_boxplot(data = subset(agg_data_exp1, gender == "F"),     # <6>
+               aes(x = gender, y = mean_RT),                    # <7>
+               width = 0.1,
+               position = position_nudge(x = -0.2),
+               colour = "darkviolet",
+               outliers = FALSE) +                            
+  geom_boxplot(data = subset(agg_data_exp1, gender == "M"),     # <8>
+               aes(x = gender, y = mean_RT),
+               width = 0.1,
+               position = position_nudge(x = 0.2),
+               colour = "orange",
+               outliers = FALSE) +
+  coord_cartesian(ylim = c(0, 4000)) +                          # <9>
+  labs(x = "Gender-unmarked",                                   # <10>
+       y = "reaction time (ms)",
+       title = "Experiment 1",
+       tag = "A") +
+  theme_bw()
+```
+
+1.  Take `agg_data_exp1` and then
+2.  Create a plot with the variable `gender` on the x-axis and the variable `mean_RT` on the y-axis.
+3.  Plot the data as points. Use different colors for the different genders. The points have a size of 1. Add transparency. Hide the legend.
+4.  Plot lines between the data points. Group by `subject` (Thus each line represents one participant).
+5.  Specify the colors manually.
+6.  Create a boxplot. As data use again `agg_data_exp1`, but only from the feminine category (`F`).
+7.  Plot `gender` on the x-axis and the variable `mean_RT` on the y-axis.
+8.  Repeat 6. and 7. for the masculine category (`M`).
+9.  Set the limits of the y-axis to 0 and 4000.
+10. Add labels.
+
+You may still notice one little difference in comparison to the original plot, which has a jitter added to the data points. If you click on the arrow below, you can see how to add the jitter.
+
+```{r}
+#| label: fig-plot1A_2
+#| code-fold: true
+#| code-summary: "Code: How to add jitter to our plot"
+#| fig-cap: "Average reaction times for each participant in Experiment 1 with jitter"
+
+set.seed(123)
+
+agg_data_exp1_jitter <- agg_data_exp1 |>
+  mutate(gender_jitter = jitter(as.numeric(factor(gender)), amount = 0.05))
+
+agg_data_exp2_jitter <- agg_data_exp2 |>
+  mutate(gender_jitter = jitter(as.numeric(factor(gender)), amount = 0.05))
+
+# plotting 
+
+plot1_A_2 <- agg_data_exp1_jitter |> 
+  ggplot(mapping = aes(x = gender_jitter, y = mean_RT)) +
+  geom_line(aes(group = subject),
+            alpha = 0.25) +
+  geom_point(aes(colour = gender), 
+             size = 1,
+             alpha = 0.4,
+             show.legend = FALSE) +
+  scale_colour_manual(values = c("F" = "darkviolet",
+                                 "M" = "orange")) +
+  geom_boxplot(data = subset(agg_data_exp1, gender == "F"),
+               aes(x = gender, y = mean_RT),
+               width = 0.1,
+               position = position_nudge(x = -0.2),
+               colour = "darkviolet",
+               outliers = FALSE) +
+  geom_boxplot(data = subset(agg_data_exp1, gender == "M"),
+               aes(x = gender, y = mean_RT),
+               width = 0.1,
+               position = position_nudge(x = 0.2),
+               colour = "orange",
+               outliers = FALSE) +
+  coord_cartesian(ylim = c(0, 4000)) +
+  scale_x_discrete() +
+  labs(x = "Gender-unmarked",
+       y = "reaction time (ms)",
+       title = "Experiment 1",
+       tag = "A") +
+  theme_bw()
+
+plot1_A_2
+```
+
+```{r}
+#| label: fig-plot1A_3
+#| echo: false
+
+plot1_A <- agg_data_exp1_jitter |> 
+  ggplot(mapping = aes(x = gender_jitter, y = mean_RT)) +
+  geom_line(aes(group = subject),
+            alpha = 0.25) +
+  geom_point(aes(colour = gender), 
+             size = 1,
+             alpha = 0.4,
+             show.legend = FALSE) +
+  scale_colour_manual(values = c("F" = "darkviolet",
+                                 "M" = "orange")) +
+  geom_boxplot(data = subset(agg_data_exp1, gender == "F"),
+               aes(x = gender, y = mean_RT),
+               width = 0.1,
+               position = position_nudge(x = -0.2),
+               colour = "darkviolet",
+               outliers = FALSE) +
+  geom_boxplot(data = subset(agg_data_exp1, gender == "M"),
+               aes(x = gender, y = mean_RT),
+               width = 0.1,
+               position = position_nudge(x = 0.2),
+               colour = "orange",
+               outliers = FALSE) +
+  coord_cartesian(ylim = c(0, 4000)) +
+  scale_x_discrete(position = "top") +
+  labs(x = "",
+       y = "reaction time (ms)",
+       title = "Experiment 1",
+       caption = "Gender-unmarked",
+       tag = "A") +
+  theme_bw() +
+  theme(plot.caption = element_text(size = 9, 
+                                    hjust = 0.5,
+                                    margin = margin(t = -10)))
+```
+
+The codes for the other plots are roughly the same, so I am only going to discuss the differences. Click on the arrow below if you want to see the whole code.
+
+```{r}
+#| label: plots
+#| code-fold: true
+#| code-summary: "Code for the remaining three plots"
+
+plot1_B <- agg_data_exp1_jitter |> 
+  ggplot(mapping = aes(x = gender_jitter, y = (mean_PC * 100))) + 
+  geom_line(aes(group = subject),
+            alpha = 0.25) +
+  geom_point(aes(colour = gender), 
+             size = 1,
+             alpha = 0.25,
+             show.legend = FALSE) +
+  scale_colour_manual(values = c("F" = "darkviolet",
+                                 "M" = "orange")) +
+  geom_boxplot(data = subset(agg_data_exp1, gender == "F"),
+               aes(x = gender, y = (mean_PC * 100)),
+               width = 0.1,
+               position = position_nudge(x = -0.2),
+               colour = "darkviolet",
+               outliers = FALSE) +
+  geom_boxplot(data = subset(agg_data_exp1, gender == "M"),
+               aes(x = gender, y = (mean_PC * 100)),
+               width = 0.1,
+               position = position_nudge(x = 0.2),
+               colour = "orange",
+               outliers = FALSE) +
+  coord_cartesian(ylim = c(0, 100)) +
+  scale_x_discrete(position = "top") +
+  labs(x = "",
+       y = "correct responses (%)",
+       title = "Experiment 1",
+       caption = "Gender-unmarked",
+       tag = "B") +
+  theme_bw() +
+  theme(plot.caption = element_text(size = 9, 
+                                    hjust = 0.5,
+                                    margin = margin(t = -10)))
+
+
+plot2_A <- agg_data_exp2_jitter |> 
+  ggplot(mapping = aes(x = gender_jitter, y = mean_RT)) + 
+  geom_line(aes(group = subject),
+            alpha = 0.25) +
+  geom_point(aes(colour = gender), 
+             size = 1,
+             alpha = 0.4) +
+  scale_colour_manual(values = c("F" = "darkviolet",
+                                 "M" = "orange")) +
+  guides(colour = guide_legend(override.aes = list(alpha = 1))) +
+  geom_boxplot(data = subset(agg_data_exp2, gender == "F"),
+               aes(x = gender, y = mean_RT),
+               width = 0.1,
+               position = position_nudge(x = -0.2),
+               colour = "darkviolet",
+               outliers = FALSE) +
+  geom_boxplot(data = subset(agg_data_exp2, gender == "M"),
+               aes(x = gender, y = mean_RT),
+               width = 0.1,
+               position = position_nudge(x = 0.2),
+               colour = "orange",
+               outliers = FALSE) +
+  facet_wrap(~ condition,
+             strip.position = "bottom",
+             axes = "all_x",
+             dir = "tr") +
+  coord_cartesian(ylim = c(0, 4000)) +
+  scale_x_discrete(position = "top") +
+  labs(x = "",
+       y = "reaction time (ms)",
+       title = "Experiment 2",
+       caption = "condition") +
+  theme_bw() +
+  theme(strip.background = element_blank(),
+         plot.caption = element_text(size = 11, hjust = 0.5))
+
+plot2_B <- agg_data_exp2_jitter |> 
+  ggplot(mapping = aes(x = gender_jitter, y = (mean_PC * 100))) + 
+  geom_line(aes(group = subject),
+            alpha = 0.25) +
+  geom_point(aes(colour = gender), 
+             size = 1,
+             alpha = 0.25) +
+  scale_colour_manual(values = c("F" = "darkviolet",
+                                 "M" = "orange")) +
+  guides(colour = guide_legend(override.aes = list(alpha = 1))) +
+  geom_boxplot(data = subset(agg_data_exp2, gender == "F"),
+               aes(x = gender, y = (mean_PC * 100)),
+               width = 0.1,
+               position = position_nudge(x = -0.2),
+               colour = "darkviolet",
+               outliers = FALSE) +
+  geom_boxplot(data = subset(agg_data_exp2, gender == "M"),
+               aes(x = gender, y = (mean_PC * 100)),
+               width = 0.1,
+               position = position_nudge(x = 0.2),
+               colour = "orange",
+               outliers = FALSE) +
+  facet_wrap(~ condition,
+             strip.position = "bottom",
+             axes = "all_x",
+             dir = "tr") +
+  coord_cartesian(ylim = c(0, 100)) +
+  scale_x_discrete(position = "top") +
+  labs(x = "",
+       y = "correct responses (%)",
+       title = "Experiment 2",
+       caption = "condition") +
+  theme_bw() + 
+  theme(strip.background = element_blank(),
+        plot.caption = element_text(size = 11, hjust = 0.5))
+```
+
+When coding the plots that display the percentage of correct responses (B), we have to add one element. Since the percentage of correct responses has been calculated from the `iscorrect` column that had the values `TRUE` or `FALSE`, so `1` or `0`, our new variable `mean_PC`(= accuracy) has values between 0 and 1. We can easily transform these into percent by multiplying them with 100 (`mean_PC * 100`)[^genderfair-2]. Of course we then also have to set the limit of the y-axis to 100 (`coord_cartesian(ylim = c(0, 100))`).
+
+[^genderfair-2]: We also could have created a new column and stored the percentages, but we will only be needing them once, so I decided to add the calculation manually in the code for these two plots.
+
+Another difference is the `facet_wrap()` function in the two plots from Experiment 2. We use it to separately display the two conditions `gender-unmarked` and `contracted-double`.
+
+Now there is only one last step missing: we want to compare these plots to one another. To combine them we need the {patchwork} package (You can find a detailed explanation on how to use this package in @sec-au-patchwork). Since I have already stored the four plots from above as objects, we simply insert them in the order we want them to be arranged. Then we add the `plot_layout()` function to specify the widths of the columns, and of course we store the whole plot.
+
+```{r}
+#| label: fig-combining-plots
+#| fig-cap: "Average reaction times (A) and percentage of correct responses (B) for each participant in each of the two experiments.(Note that `gender` refers to the grammatical gender of the pronoun used in the continuation phrase of the item.)"
+#| fig-width: 7
+#| fig-height: 8
+
+#install.packages("patchwork")
+library(patchwork)
+
+combined_plot <- plot1_A + plot2_A + plot1_B + plot2_B +
+  plot_layout(widths = c(1, 2))
+
+combined_plot
+```
+
+And now we have successfully reproduced [Figure 1](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1256779/full#F1) from @spinelli2023.
+
+You may notice one difference: In our plot, the lines that connect the data points from each participant are transparent, so if some of them overlap, they become darker. Thus the lines are more distinguishable and stronger connections are immediately visible. In my opinion, this is an improvement of the original plot. For this purpose, we inserted `alpha = 0.25` to the `geom_line()` function.
+
+## Inferential statistics and statistical modeling {#sec-modeling}
+
+Before we start with the inferential statistics, I have to point out one aspect of the study: @spinelli2023 analyzed their data using Bayesian hierarchical mixed-effects regression models. Bayesian statistics are another approach to data analysis than the frequentist statistics you may already know. Both frameworks use data to test a hypothesis, but the fundamental difference is:
+
+> *"a Bayesian analysis assesses the uncertainty of the hypothesis in light of the observed data, and a frequentist analysis assesses the uncertainty of the observed data in light of an assumed hypothesis."* [@johnson2021, chap. 1.1]
+
+Rigth now you might be thinking: "The Bayesian approach sounds way more intuitive." And that is probably true. However, the understanding and computing of Bayesian can be more complex, which is presumably why they are not taught in beginners' courses.[^genderfair-3]
+
+[^genderfair-3]: If you are interested in Bayesian statistics, I can recommend the book *Bayes Rules!* by @johnson2021 and see also the recommended further reading in @sec-FutureModels.
+
+Since I am still a beginner myself in statistical data analysis, I decided not to reproduce the Bayesian models from @spinelli2023, but I will test the same hypotheses with frequentist models. This is why I call this reproduction a robustness reproduction and not a computational reproduction [@ankel-peters2025, p.2].
+
+The null-hypothesis for Experiment 1 would be:
+
+> H~0~: Grammatical gender has no effect on response time and accuracy in sentence processing, in a context where the words were previously referred to with gender-unmarked forms.
+
+And for Experiment 2:
+
+> H~0~: Grammatical gender and type of gender-fair form have no effect on response time and accuracy in sentence processing, in a context where the words were previously referred to either with gender-unmarked forms or with contracted-double forms.
+
+Hence, in both our experiments the outcome variables, that we are trying to predict, are response time (`RT`) and accuracy (`iscorrect`). In Experiment 1 our only predictor is grammatical gender (`gender`), in Experiment 2 we have the additional predictor "type of gender fair form" (`condition`).
+
+Like @spinelli2023, we will fit mixed-effects models, since our data points are highly interdependent, as we have multiple observations from the same participant and the same item. Ignoring this interdependence leads to "*massive* effects on the Type I error (false positive) rates of a study" [@winter2020, p. 232]. To deal with the non-independence of the data points we have to add `subject` (participant) and `item` as random effects (or: random intercepts), so our models knows about the dependency structures [@winter2020, p. 234].
+
+Before going into detail about the models, we load two necessary packages, so that we can so we can start coding right away.
+
+```{r}
+#| label: models-setup
+#| message: false
+
+library(lme4)
+library(sjPlot)
+```
+
+The {lme4} package helps us fit our models and the {sjPlot} package helps us display the results of our analyses more conveniently.
+
+### Linear mixed-effects regression models
+
+We will start with the models that predict reaction time `RT`. Since reaction time is a numeric continuous variable, we will fit a mixed-effects **linear regression** model. This is the code for the reaction time model for Experiment 1:
+
+```{r}
+#| label: model-RT-exp1
+
+model_RT_exp1 <- lmer(RT_z ~ gender + (1|subject) + (1|item),
+                  data = data_exp1)
+```
+
+First of all, we are storing our model as `model_RT_exp1`. Then, we are using the `lmer()` function from the {lme4} package, which is used for *l*inear *m*ixed-*e*ffects *r*egression. The first part is the outcome variable we want to predict, `RT_z` (standardized reaction time). After the tilde (`~`) comes our fixed-effects predictor: `gender`. Keep in mind that our `gender` variable has two levels (`F` = feminine and `M` = masculine) with `F` being the reference category, as it is first in the alphabet. Then we add the random effects of subject and item with a plus (`+ (1|subject) + (1|item)`). Finally, we specify which data we want to use.
+
+The model for Experiment 2 is quite similar, but in this case we have two predictors: `gender` and `condition`.
+
+```{r}
+#| label: model-RT-exp2
+
+model_RT_exp2 <- lmer(RT_z ~ gender * condition + (1|subject) + (1|item),
+                      data = data_exp2)
+```
+
+Let's try and interpret the models. For this purpose we use the `tab_model()` function from the {sjPlot} package, it gives us the model summary in tabular form, which is more convenient that the output from the `summary()` function.
+
+We start with the reaction time model from Experiment 1. If you run this code chunk in RStudio the output will show up in the "Viewer" panel.
+
+```{r}
+#| label: tbl-summary-RT-exp1
+#| tbl-cap: "Reaction time model from Experiment 1"
+
+tab_model(model_RT_exp1)
+```
+
+As a reminder: we asked the model *Does grammatical gender predict reaction time, while accounting for differences between participants and between items?* Let's start with the intercept *ß~0~* = 0.13, it represents the estimated z-scored reaction time for our reference category, so feminine-gender items. Since the `RT_z` is in standard deviation units, it means the estimated RT for feminine-gender items is 0.13 standard deviations above the overall mean. Our coefficient for masculine gender is *ß~M~* = -0.22, which means, that masculine-gender items have RTs that are estimated to be 0.22 standard deviations lower than feminine-gender items. This is what is interesting to us: Participants responded faster to masculine-gender items, than to feminine-gender items. With *CI* \[-0.32 – -0.13\] and *p* \< 0.001 this effect is significant (meaning that if the null-hypothesis were true, it would be very unlikely for us to observe this effect).
+
+Now we take a look at the random effects. *σ^2^* = 0.54 is the residual variance, it represents the variation in RT that remains after accounting for grammatical gender, differences between subjects and differences between items. *τ~00subject~* = 0.36 is the subject-level random-intercept variance, it shows us the variance in reaction time of the participants. Likewise *τ~00item~* = 0.10 is the item-level random-intercept variance. The *ICC* = 0.46 is the intraclass correlation coefficient, which in our case can be translated to: 46% of the total variance in `RT` is attributable to grouping by subjects and items, and that's exactly why we fitted a mixed-effects model. *N~subject~* is simply the number of subjects and *N~item~* the number of items.
+
+And last but not least, we have the *R^2^*. The marginal *R^2^~marginal~* represents the variance explained by the fixed effects only, in our case `gender`. From this we can infer, that grammatical gender explains approximately 1.2% of the variance in standardized RT. Even though this effect sounds small, it doesn't mean, that it is not important. We also have to look at the conditional *R^2^~conditional~* = 0.469, which informs us what amount of variance can be explained by fixed-effects and random effects combined. From this we can gather that our model explains approximately 47% of the variance in reaction time.
+
+In the corresponding Bayesian model @spinelli2023 reported the exact same estimate for the grammatical gender factor:
+
+> *"The posterior distribution for the parameter β~gender~ in the varying intercept hierarchical model revealed a strong effect of the grammatical gender factor, with an estimate centered around −0.22, CI~95%~ = (−0.32, −0.13)."* [@spinelli2023, p. 6]
+
+To summarize, the model for Experiment 1 predicts shorter reaction times for masculine-gender items, which aligns with the assumption of @spinelli2023, that gender-unmarked forms aren't fully sufficient in balancing the masculine bias in sentence processing.
+
+Let's move on to the model from Experiment 2. I will not explain this model in the same amount of detail, but I will give you an example of how you could report it instead.
+
+```{r}
+#| label: tbl-summary-RT-exp2
+#| tbl-cap: "Reaction time model from Experiment 2"
+
+tab_model(model_RT_exp2)
+```
+
+A linear mixed-effects model was fitted to z-standardized reaction times (RTz), with condition, grammatical gender, and their interaction as fixed effects, and random intercepts for participants and items. There was no significant main effect of condition, *β~condition~* = 0.18, *95% CI* \[−0.13, 0.50\], *p* = 0.259, or grammatical gender, *β~M~* = −0.04, *95% CI* \[−0.15, 0.07\], *p* = 0.494. However, the interaction between condition and grammatical gender was significant, *β~genderxcondition~* = −0.26, 95% CI \[−0.42, −0.11\], *p* = 0.001. This indicates that the effect of grammatical gender on reaction times differed between conditions. The model accounted for 1.2% of the variance through the fixed effects alone (marginal R² = .012) and 47.6% when both fixed and random effects were considered (conditional R² = .476).
+
+These results align with the ones from @spinelli2023:
+
+> *"As a result, the posterior distribution for the β~gender×condition~ parameter in the response time model revealed a strong interaction effect \[mean = 0.26, CI~95%~ = (0.11, 0.42)\]. There was no main effect of condition, as indicated by a posterior distribution for β~condition~ centered around 0 \[mean = −0.17, CI~95%~ = (−0.49, 0.14)\], suggesting that gender-unmarked and contracted double forms led to similar processing times of the following continuation sentence, on average."* [@spinelli2023, p. 7]
+
+So the model predicts no or a very small effect on reaction time regardless of the gender or the condition of the item. But given the effect on interaction, our model predicts that the difference between masculine and feminine grammatical gender items is not the same in both conditions. This is where our calculated averages from @sec-plots-preparation can help out. In the contracted-double condition the mean reaction times are very similar; for feminine items it is `{r} round(av_exp2[1, 3])` ms (± `{r} round(av_exp2[1, 4])`) and for masculine items `{r} round(av_exp2[3, 3])` ms (± `{r} round(av_exp2[3, 4])`). However, in the unmarked condition the difference in reaction times is larger; for feminine items it is `{r} round(av_exp2[2, 3])` ms (± `{r} round(av_exp2[2, 4])`) and for masculine items `{r} round(av_exp2[4, 3])` ms (± `{r} round(av_exp2[4, 4])`).
+
+So we can confirm that the contracted-double form seems to be more effective in balancing the masculine bias in sentence processing than the unmarked form, as it yields similar reaction times for both feminine and masculine items.
+
+### Mixed-effects logistics regression models
+
+We will continue with the models for the predicition of accuracy (`iscorrect`). Since accuracy is a binary variable (`TRUE` or `FALSE`), we will fit a mixed-effects **logistics regression** model with a **binomial** distribution.
+
+For this purpose we use the `glmer()` function from the {lme4} package. The code is very similar to the code from the other models. The only difference is that our outcome variable is `iscorrect` and that we have to specify the family, which is binomial in our case. Again, we start with the model for Experiment 1:
+
+```{r}
+#| label: model-accuracy-exp1
+
+model_acc_exp1 <- glmer(iscorrect ~ gender + (1|subject) + (1|item),
+                        data = data_exp1,
+                        family = binomial)
+```
+
+The same goes for our accuracy model for Experiment 2, except that we also include our second predictor `condition`.
+
+```{r}
+#| label: model-accuracy-exp2
+
+model_acc_exp2 <- glmer(iscorrect ~ gender*condition + (1|subject) + (1|item),
+                        data = data_exp2,
+                        family = binomial)
+```
+
+Now let's take a look at the summary of the model predictions.
+
+```{r}
+#| label: tbl-summary-accuracy-exp1
+#| tbl-cap: "Accuracy model from Experiment 1"
+
+tab_model(model_acc_exp1)
+```
+
+The model revealed a significant effect of grammatical gender on response accuracy. The odds of a correct response were 2.25 times higher for masculine-gender items than for feminine-gender items (*OR* = 2.25, *95% CI* \[1.51, 3.35\], *p* \< 0.001). The fixed effects explained 3.7% of the variance in accuracy (*marginal R²* = 0.037), while the fixed and random effects together explained 26.4% (*conditional R²* = 0.264).
+
+The predictions from our accuracy model point in the same direction as those of @spinelli2023, who fitted a Bayesian model. However, @spinelli2023 found a slightly smaller effect of gender:
+
+> *"This difference* \[in accuracy scores\] *was associated with a strong β~gender~ coefficient in the hierarchical logistic regression model \[mean = 1.49, CI~95%~ = (0.72, 2.45)\]."* [@spinelli2023, p. 6]
+
+Let's take a look at our last model.
+
+```{r}
+#| label: tbl-summary-accuracy-exp2
+#| tbl-cap: "Accuracy model from Experiment 2"
+
+tab_model(model_acc_exp2)
+```
+
+The model revealed no significant effect of grammatical gender, *OR* = 1.53, *95% CI* \[0.98, 2.41\], *p* = 0.063, or condition, *OR* = 0.83, *95% CI* \[0.52, 1.34\], *p* = 0.451. The interaction between grammatical gender and condition was also not significant, *OR* = 1.59, *95% CI* \[0.82, 3.08\], *p* = 0.166. Thus, there was no evidence that the effect of grammatical gender on response accuracy differed between the two conditions. The fixed effects accounted for 2.6% of the variance in accuracy (*marginal R² = 0.026*), while the fixed and random effects together accounted for 29.3% (*conditional R²* = 0.293).
+
+This model isn't directly comparable to the model from @spinelli2023, and neither is the accuracy model for Experiment 1. However, the results are pointing in the same direction, since @spinelli2023 also didn't found evidence for an effect of condition or of the interaction between condition and gender.
+
+They explain this by the following:
+
+> *"It is however possible that this absence of noticeable impact of factor* condition *on percent correct scores was partly due to a ceiling effect, as the scores were quite high overall (86.4% for feminine pronoun, 90.2% for masculine pronoun)."* [@spinelli2023, p. 7]
+
+### Visualization
+
+To display our results in a more accessible way, we will visualize them. There are many ways to do this, but in this case we will keep it simple and use the {effects} package. We will plot the estimates from our models with their 95% confidence intervals. @spinelli2023 visualized their models in [Figure 2](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1256779/full#F2) by plotting the posterior distribution of their Bayesian models. Since we used frequentist models, we can't reproduce them, so we will choose another form of visualization.
+
+At first, we start with the plots from Experiment 1.
+
+```{r}
+#| label: fig-plot-model-RT-exp1
+#| message: false
+#| fig-cap: "Estimated reaction times from Experiment 1"
+
+#install.packages("effects")
+library(effects)
+
+plot(allEffects(model_RT_exp1),                           # <1>
+     ci.style = "bands",                                  # <2>
+     xlab = "gender",                                     # <3>
+     ylab = "Estimated reaction time (z-scored)",         # <4>
+     main = "",                                           # <5>
+     rescale.axis = F,                                    # <6>
+     ylim = c(-1, 1),                                     # <7>
+     colors = "blue",                                     # <8>
+     asp = 1)                                             # <9>
+```
+
+1.  Plot the estimated effects of all predictors in the model.
+2.  Display confidence intervals as bands.
+3.  Set the label for the x-axis.
+4.  Set the label for the y-axis.
+5.  Leave the main plot title empty.
+6.  Do not rescale the axis to the original scale.
+7.  Set the y-axis limits from -1 to 1.
+8.  Set the color of the effect lines and confidence bands to blue
+9.  Set the aspect ratio to 1 (equal scaling of x- and y-axes).
+
+```{r}
+#| label: fig-plot-model-accuracy-exp1
+#| fig-cap: "Estimated accuracy rates from Experiment 1"
+
+plot(allEffects(model_acc_exp1), 
+     ci.style = "bands", 
+     xlab = "gender", 
+     ylab = "Estimated accuracy rate",
+     main = "", 
+     rescale.axis = F, 
+     ylim = c(0.5, 1), 
+     colors = "blue",
+     asp = 1)
+```
+
+Thanks to our plots we can easily observe that in the gender-unmarked condition, which was tested in Experiment 1, the estimated reaction time for masculine items is lower and their accuracy rate is higher (see @fig-plot-model-RT-exp1). Additionally, the accuracy rate is very high in general (see @fig-plot-model-accuracy-exp1). As mentioned above, @spinelli2023 attribute this to a ceiling effect, meaning that it was generally very easy to answer correctly (this is why they also took reaction time into account).
+
+In the second experiment the gender-unmarked condition was compared with the contracted-double condition.
+
+```{r}
+#| label: fig-plot-model-RT-exp2
+#| code-fold: true
+#| fig-cap: "Estimated reaction times from Experiment 2"
+
+plot(allEffects(model_RT_exp2),                          # <1>
+     x.var = "gender",                                   # <2> 
+     multiline = T,                                      # <3>
+     confint = list(style = "auto"),                     # <4>
+     xlab = "gender", 
+     ylab = "Estimated reaction time (z-scored)",
+     main = "", 
+     lty = c(1, 2),                                      # <5>
+     rescale.axis = F, 
+     ylim = c(-1, 1), 
+     colors = c("red", "blue"),
+     asp = 1)
+```
+
+1.  Plot the estimated effects of all predictors in the model.
+2.  Specify gender as the variable displayed on the x-axis.
+3.  Display the effects of different conditions as separate lines.
+4.  Automatically determine how confidence intervals are displayed (in this case the {effects} package unfortunately does not support "bands").
+5.  Set different line types for the two groups (1 = solid and 2 = dashed).
+
+In @fig-plot-model-RT-exp2, we see that the contracted-double condition (red) leads to practically the same reaction time in both feminine or masculine items. Whereas the gender-unmarked condition (blue) behaves in the same way as in Experiment 1 (see @fig-plot-model-RT-exp1).
+
+```{r}
+#| label: fig-plot-model-accuracy-exp2
+#| code-fold: true
+#| fig-cap: "Estimated reaction times from Experiment 2"
+
+plot(allEffects(model_acc_exp2), 
+     x.var = "gender", 
+     multiline = T, 
+     confint = list(style = "auto"), 
+     xlab = "gender", 
+     ylab = "Estimated accuracy rate",
+     main = "", 
+     lty = c(1, 2), 
+     rescale.axis = F, 
+     ylim = c(0.5, 1), 
+     colors = c("red", "blue"),
+     asp = 1)
+```
+
+In @fig-plot-model-accuracy-exp2, the line for the gender-unmarked condition (blue) is a little bit steeper, than for the contracted-double condition (red), suggesting that there could be stronger effect of gender in the former condition. But we know from the model estimates, that the effect isn't significant and that it could be due to chance or the ceiling effect coming into play again.
+
+## Conclusion
+
+From this chapter we have learned how `R` can be used in linguistic research. We know how to prepare your data, how to compute descriptive statistics and how to visualize them. And most importantly, we are now familiar with the coding and interpretation of mixed-effects models.
+
+Moreover, along the way we learned about gender-fair strategies in French and that the re-feminization strategy using the contracted-double form seems to be more effective in reducing the masculine bias than the neutralization strategy using unmarked forms.
+
+Thanks to the Open Science practice that @spinelli2023 followed by publishing their experimental data and code, we were able to retrace every step of their computation and successfully reproduce the results of their study using a frequentist approach. Future research could therefore focus on reproducing the Bayesian analysis of @spinelli2023.
+
+::: {.callout-note collapse="true"}
+## How to cite this chapter
+
+This is a case study chapter of the web version of the textbook “Data Analysis for the Language Sciences: A very gentle introduction to statistics and data visualisation in R” by Elen Le Foll.
+
+Please cite the current version of this chapter as:
+
+> Lindenthal, Marie. 2026. The efficiency of different language gender-fair strategies in French: a robustness reproduction. In Elen Le Foll (Ed.), Data Analysis for the Language Sciences: A very gentle introduction to statistics and data visualisation in R. Open Educational Resource. <https://elenlefoll.github.io/RstatsTextbook/> (accessed DATE).
+:::
+
+```{r}
+#| label: package references
+#| echo: false
+
+library(grateful)
+
+cite_packages(output = "paragraph", 
+              out.dir = getwd(),
+              omit = NULL)
+```
+
+## References {.unnumbered}
