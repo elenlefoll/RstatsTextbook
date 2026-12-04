@@ -223,7 +223,7 @@ The Visual mode offers a [WYSIWYM](https://en.wikipedia.org/wiki/WYSIWYM) (What 
 - Using the Quarto editing toolbar, format the text so that, in the Visual mode, it looks like the text displayed in the screenshot below.
 - Render the document and compare how it is formatted in the HTML version.
 
-```{markdown}
+```{default}
 Introduction
 
 The aim of this report is to reproduce the descriptive statistics reported in Dąbrowska (2019: 5-6) using the original datasets (Dąbrowska 2019: Appendix S4):
@@ -365,7 +365,7 @@ wrong = "Hummm, are you sure? Have you tried inserting `~~mystery~~` in the Sour
 :::
 ::::
 
-::: {.callout-note title="The quiet force behind clean writing"}
+::: {.callout-note title="Markdown beyond Quarto"}
 Markdown is fast gaining in popularity and is now widely supported across many platforms, from text editors to content management systems, ensuring that your formatting remains consistent and portable. Whether you're writing a report, putting together software documentation, drafting a blog post, or taking notes, Markdown's simplicity and versatility make it a valuable skill to have beyond academic writing and Quarto. Check out the [Markdown Guide](https://www.markdownguide.org/basic-syntax/) to learn more.
 :::
 
@@ -656,7 +656,7 @@ nrow(L2.data)
 
 In Quarto, we can use **inline code** to dynamically insert these numbers into our paragraph. Inline code in `R` begins with `` `{r} `` and ends with a single backtick `` ` ``. I recommend the Source mode to insert inline code. Using the Source mode, add the following section to your Quarto document and render it to HTML.
 
-``` markdown
+``` {default}
 ## Descriptive statistics about the participants
 
  `{{r}} nrow(L1.data)` native speakers and `{{r}} nrow(L2.data)` nonnative speakers of English were recruited through personal contacts, church and social clubs, and advertisements in local newspapers.
@@ -700,7 +700,7 @@ L1.females <- L1.data |>
 
 The saved objects (`L1.males` and `L1.females`) each contain one number. They can therefore be directly called within the text as inline code:
 
-``` markdown
+```default
  `{{r}} nrow(L1.data)` native speakers (`{{r}} L1.males` male and `{{r}} L1.females` female) and `{{r}} nrow(L2.data)` nonnative speakers of English were recruited through personal contacts, church and social clubs, and advertisements in local newspapers.
 ```
 
@@ -801,7 +801,7 @@ Once they are saved to the local environment, the values can be inserted inline 
 
 ``` markdown
 
- `{{r}} nrow(L1.data)` native speakers (`{{r}} L1.males` male and `{{r}} L1.females` female) and `{{r}} nrow(L2.data)` nonnative speakers of English (`{{r}} L2.males` male and `{{r}} L2.allfemales` female) were recruited through personal contacts, church and social clubs, and advertisements in local newspapers. 
+ `{{r}} nrow(L1.data)` native speakers (`{{r}} L1.males` male and `{{r}} L1.females` female) and `{{r}} nrow(L2.data)` nonnative speakers of English (`{{r}} L2.males` male and `{{r}} L2.allfemales` female) were recruited through personal contacts, church and social clubs, and advertisements in local newspapers. 
 ```
 :::
 ::::
@@ -913,7 +913,7 @@ L1.otherlgs <- L1.data |>
 
 The values saved to the local environment as `R` objects can then be inserted inline within the Markdown text as follows:
 
-``` markdown
+```default
  `{{r}} numbers_to_words((L1.manualjobs*100), cap = TRUE)` percent of the participants held manual jobs, `{{r}} L1.clerical*100`% held clerical positions, and `{{r}} L1.pro*100`% had professional-level jobs or were studying for a degree; the remaining `{{r}} L1.inactive*100`% were occupationally inactive (i.e. unemployed, retired, or homemakers). In terms of education, participants’ backgrounds ranged from no formal qualifications to Ph.D., with corresponding differences in the number of years spent in full-time education (from `{{r}} min(L1.data$EduYrs)` to `{{r}} max(L1.data$EduYrs)`; *M* = `{{r}} round(mean(L1.data$EduYrs))`, *SD* = `{{r}} round(sd(L1.data$EduYrs))`). `{{r}} L1.otherlgs` participants reported a working knowledge of another language; the rest described themselves as monolinguals.
 ```
 :::
@@ -1268,8 +1268,8 @@ There are many ways to include bibliography references in our writing. As shown 
 | As explained in @francom2025, we can also use Quarto to create presentation slides and easily publish them online.                                                                                        |                                                                                                                                                                                                           |
 | ```                                                                                                                                                                                                       |                                                                                                                                                                                                           |
 +-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ``` default                                                                                                                                                                                               | @francom2025 [p. 314] explains that "Quarto encourages modular and reproducible research practices, which connect public-facing with peer-facing communication".                                          |
-| @francom2025 [p. 314] explains that "Quarto encourages modular and reproducible research practices, which connect public-facing with peer-facing communication".                                          |                                                                                                                                                                                                           |
+| ``` default                                                                                                                                                                                               | @francom2025 [p. 314] states that "Quarto encourages modular and reproducible research practices, which connect public-facing with peer-facing communication".                                          |
+| @francom2025 [p. 314] states that "Quarto encourages modular and reproducible research practices, which connect public-facing with peer-facing communication".                                          |                                                                                                                                                                                                           |
 | ```                                                                                                                                                                                                       |                                                                                                                                                                                                           |
 +-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | ``` default                                                                                                                                                                                               | Quarto is great for authoring and publishing reproducible research [@francom2025; @lefollQuarto2026].                                                                                                     |
@@ -1353,7 +1353,7 @@ wrong = "No, not quite. Citation styles can look very similar, but the devil is 
 In addition to referencing academic papers, it is also very important that we reference which **`R` version** we used for our analyses and which **packages** and package versions. This serves two purposes:
 
 1.  Independent researchers (and our future selves!) know exactly what they need to be able to **reproduce** our analyses (see @sec-Reproducibility).
-2.  We give **credit** to the kind people who spent time and effort developing and sharing the `R` packages that we used for our analyses (see @sec-OpenSource).
+2.  We give **credit** to the generous people who spent time and effort developing and sharing the `R` packages that we used for our analyses (see @sec-OpenSource).
 
 The easiest way to "give credit where credit is due" is to use the [{grateful}](https://pakillo.github.io/grateful/) package. Its `cite_packages()` function will scan your project for all the `R` packages that are used and generate a BibTeX file called `grateful-refs.bib` that contains the package references. Having first installed the package, load the {grateful} library. Make sure that all the packages that your script relies on are loaded and then run the following command once to generate a bibliography of all loaded packages:
 
@@ -1630,7 +1630,7 @@ It is also possible to render Quarto documents to PDF; however, this requires yo
 
 If you don't already have your favourite [$\LaTeX$]{.content-visible when-format="html"}[\LaTeX]{.content-visible when-format="pdf"} distribution, Quarto developers recommend that you use the [TinyTeX](https://yihui.org/tinytex/) distribution to render `.qmd` files to PDF. To install (or update) TinyTeX, go to the Terminal pane in *RStudio* and run the following command:
 
-```{markdown}
+```{default}
 quarto install tinytex
 ```
 
